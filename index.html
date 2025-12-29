@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vians Downloader - Multi Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        body { 
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #1e293b, #0f172a);
+            color: white;
+        }
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .btn-gradient-blue { background: linear-gradient(135deg, #38bdf8, #0ea5e9); }
+        .btn-gradient-pink { background: linear-gradient(135deg, #f472b6, #db2777); }
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #38bdf8;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-6">
+
+    <div class="glass w-full max-w-lg p-10 rounded-3xl text-center shadow-2xl">
+        <h1 class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-blue-500 mb-2">
+            vians Downloader
+        </h1>
+        <p class="text-slate-400 text-sm mb-8">Download Video/Audio dari YT, TikTok, Twitter & IG</p>
+
+        <div class="relative mb-6">
+            <input type="text" id="urlInput" placeholder="Tempel link video di sini..." 
+                class="w-full p-4 rounded-2xl bg-slate-900/50 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 transition text-white placeholder-slate-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <button onclick="downloadProcess('video')" id="btnMp4" 
+                class="btn-gradient-blue hover:scale-105 active:scale-95 font-bold py-4 rounded-2xl transition shadow-lg shadow-sky-500/20">
+                Download MP4
+            </button>
+            <button onclick="downloadProcess('audio')" id="btnMp3" 
+                class="btn-gradient-pink hover:scale-105 active:scale-95 font-bold py-4 rounded-2xl transition shadow-lg shadow-pink-500/20">
+                Download MP3
+            </button>
+        </div>
+
+        <div id="statusBox" class="hidden mt-8 p-4 rounded-2xl text-sm transition-all duration-300">
+            <div id="loaderIcon" class="hidden mb-2"><span class="loader"></span></div>
+            <p id="statusText"></p>
+        </div>
+        
+        <p class="mt-10 text-[10px] text-slate-500 uppercase tracking-widest font-semibold">Powered by Cobalt API</p>
+    </div>
+
+    <script>
+        async function downloadProcess(mode) {
+            const urlInput = document.getElementById('urlInput').value.trim();
+            const statusBox = document.getElementById('statusBox');
+            const statusText = document.getElementById('statusText');
+            const loaderIcon = document.getElementById('loaderIcon');
+
+            if (!urlInput) {
+                showStatus("⚠️ Harap masukkan link terlebih dahulu!", "bg-yellow-500/10 text-yellow-400");
+                return;
+            }
+
+            // Reset UI
+            showStatus("Sedang memproses permintaanmu...", "bg-sky-500/10 text-sky-400", true);
+
+            try {
+                // Menggunakan Proxy untuk menghindari CORS
+                const proxy = "https://api.allorigins.win/raw?url=";
+                const apiUrl = "https://api.cobalt.tools/api/json";
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        url: urlInput,
+                        downloadMode: mode, // 'video' atau 'audio'
+                        videoQuality: '720',
+                        filenameStyle: 'basic'
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'stream' || data.url) {
+                    showStatus("✅ Siap! Mengunduh sekarang...", "bg-green-500/10 text-green-400");
+                    window.location.href = data.url;
+                } else if (data.status === 'error') {
+                    showStatus("❌ Gagal: " + (data.text || "Link tidak didukung."), "bg-red-500/10 text-red-400");
+                } else {
+                    showStatus("❌ Gagal mendapatkan link. Coba lagi nanti.", "bg-red-500/10 text-red-400");
+                }
+
+            } catch (error) {
+                console.error(error);
+                showStatus("Kesalahan Server/CORS. Kami sedang berusaha memperbaikinya.", "bg-red-500/10 text-red-400");
+            }
+        }
+
+        function showStatus(msg, classes, showLoader = false) {
+            const statusBox = document.getElementById('statusBox');
+            const statusText = document.getElementById('statusText');
+            const loaderIcon = document.getElementById('loaderIcon');
+
+            statusBox.className = `mt-8 p-4 rounded-2xl text-sm transition-all duration-300 ${classes}`;
+            statusText.innerText = msg;
+            statusBox.classList.remove('hidden');
+            
+            if(showLoader) loaderIcon.classList.remove('hidden');
+            else loaderIcon.classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
